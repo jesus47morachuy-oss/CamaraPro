@@ -1,0 +1,46 @@
+name: Compilar CamaraPro
+
+on:
+  push:
+  workflow_dispatch:
+
+jobs:
+  exe-windows:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Instalar dependencias
+        run: pip install -r pc/requirements.txt pyinstaller
+      - name: Copiar modelo de rostro
+        run: python -c "import cv2,shutil;shutil.copy(cv2.data.haarcascades+'haarcascade_frontalface_default.xml','pc/')"
+      - name: Crear CamaraPro.exe
+        working-directory: pc
+        run: pyinstaller --noconfirm --onefile --windowed --name CamaraPro --add-data "haarcascade_frontalface_default.xml;." CamaraPro.py
+      - uses: actions/upload-artifact@v4
+        with:
+          name: CamaraPro-Windows
+          path: pc/dist/CamaraPro.exe
+
+  apk-android:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.14.3'
+      - name: Crear APK
+        working-directory: android
+        run: gradle assembleRelease --no-daemon
+      - name: Renombrar
+        run: cp android/app/build/outputs/apk/release/app-release.apk CamaraProRemoto.apk
+      - uses: actions/upload-artifact@v4
+        with:
+          name: CamaraPro-Android
+          path: CamaraProRemoto.apk
